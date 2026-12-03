@@ -1,7 +1,7 @@
 # Template Manifest — Priority Tiers (P00–P99)
 
 **Total templates:** 101
-**Manifest version:** 1.14.3
+**Manifest version:** 1.14.1
 
 ## Design principles
 
