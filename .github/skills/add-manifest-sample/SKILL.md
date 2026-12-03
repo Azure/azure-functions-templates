@@ -80,6 +80,20 @@ Re-run the API checks above for the new tag: its target must match the approved
 commit and its signature must verify on GitHub. For SSH signature verification,
 configure `gpg.ssh.allowedSignersFile` with the trusted public signing key.
 
+### Create a GitHub release from the signed tag
+
+After the new tag verifies on GitHub, publish a release for it. Use
+`--verify-tag` so `gh` fails instead of creating a new (unsigned) tag if the
+pushed tag is missing:
+
+```powershell
+gh release create <new-tag> --repo <owner>/<repo> --verify-tag --title "<new-tag>" --generate-notes
+gh release view <new-tag> --repo <owner>/<repo> --json tagName,isDraft,url
+```
+
+Confirm `tagName` matches and the release is not a draft. If a release for the
+tag already exists, leave it as is; never delete or recreate releases or tags.
+
 Stop and report missing access, signing/verification failures, or repository rule
 blocks. Never fall back to unsigned/lightweight tags or branches, bypass rules,
 or rewrite history.
@@ -283,9 +297,10 @@ print("OK:", len(d["templates"]), "templates, version", d["version"])
 ### Validate template references on GitHub
 
 Run the repo's reference validator, which checks that every template's
-`repositoryUrl`, `gitRef`, and `folderPath` resolve and tag signatures verify on
-GitHub. It rejects lightweight/unsigned tags and warns for legacy branch refs.
-Requires an authenticated `gh` CLI:
+`repositoryUrl`, `gitRef`, and `folderPath` resolve, tag signatures verify, and
+tagged templates have a published, non-draft GitHub release. It rejects
+lightweight/unsigned tags and warns for legacy branch refs. Requires an
+authenticated `gh` CLI:
 
 ```powershell
 pwsh -NoProfile -File eng\scripts\validate-manifest-refs.ps1
@@ -299,7 +314,8 @@ until your entries are clean before committing.
 ## Checklist
 
 - [ ] Verified repo, `folderPath`, and `gitRef` (tag) exist; claims match real code.
-- [ ] `gitRef` pins a verified signed tag; newly created tags use `git tag -s`.
+- [ ] `gitRef` pins a verified signed tag; newly created tags use `git tag -s`
+      and have a GitHub release created with `gh release create --verify-tag`.
 - [ ] Template object added with all mandatory fields (incl. `gitRef`); `id` unique.
 - [ ] `displayName` follows `"<Friendly Name> (<Lang> + AZD + Bicep)"`.
 - [ ] `categories` use only existing values; **no `tags`** on new entries.
