@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
-    Validates manifest template references: verifies each template's repo, gitRef, and folderPath exist on GitHub.
+    Validates manifest template references and signed-tag releases on GitHub.
 
 .DESCRIPTION
     For each unique (repositoryUrl, gitRef, folderPath) tuple in the manifest:
     1. Verifies the repository is accessible.
     2. Verifies the gitRef is fully qualified (refs/tags/* or refs/heads/*), resolves on GitHub,
        and points to a signed tag with a verified signature when it is a tag.
-    3. Verifies the folderPath exists at that ref (skipped for '.').
+    3. Verifies each signed tag has a published, non-draft GitHub release.
+    4. Verifies the folderPath exists at that ref (skipped for '.').
     Warns when gitRef is a branch (refs/heads/*) instead of a signed tag.
 
     Requires: gh CLI authenticated with repo read access.
@@ -98,6 +99,28 @@ foreach ($t in $manifest.templates) {
         if ($tag.verification.verified -ne $true) {
             $errors += "$($t.id): gitRef '$gitRef' must be a verified signed tag (verification: '$($tag.verification.reason)') — $repoPath"
             Write-Host "  FAIL  $label (signed tag verification failed)" -ForegroundColor Red
+            continue
+        }
+
+        $tagName = $gitRef.Substring('refs/tags/'.Length)
+        $encodedTagName = [System.Uri]::EscapeDataString($tagName)
+        $releaseResponse = gh api "repos/$repoPath/releases/tags/$encodedTagName" 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            $errors += "$($t.id): no GitHub release found or release lookup failed for tag '$tagName' — $repoPath"
+            Write-Host "  FAIL  $label (release not found or unavailable)" -ForegroundColor Red
+            continue
+        }
+
+        $release = ($releaseResponse -join "`n") | ConvertFrom-Json
+        if ($release.tag_name -ne $tagName) {
+            $errors += "$($t.id): release tag '$($release.tag_name)' does not match '$tagName' — $repoPath"
+            Write-Host "  FAIL  $label (release tag mismatch)" -ForegroundColor Red
+            continue
+        }
+
+        if ($release.draft -eq $true) {
+            $errors += "$($t.id): release for tag '$tagName' is still a draft — $repoPath"
+            Write-Host "  FAIL  $label (release is a draft)" -ForegroundColor Red
             continue
         }
     } else {

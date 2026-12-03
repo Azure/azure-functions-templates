@@ -297,9 +297,10 @@ print("OK:", len(d["templates"]), "templates, version", d["version"])
 ### Validate template references on GitHub
 
 Run the repo's reference validator, which checks that every template's
-`repositoryUrl`, `gitRef`, and `folderPath` resolve and tag signatures verify on
-GitHub. It rejects lightweight/unsigned tags and warns for legacy branch refs.
-Requires an authenticated `gh` CLI:
+`repositoryUrl`, `gitRef`, and `folderPath` resolve, tag signatures verify, and
+tagged templates have a published, non-draft GitHub release. It rejects
+lightweight/unsigned tags and warns for legacy branch refs. Requires an
+authenticated `gh` CLI:
 
 ```powershell
 pwsh -NoProfile -File eng\scripts\validate-manifest-refs.ps1
