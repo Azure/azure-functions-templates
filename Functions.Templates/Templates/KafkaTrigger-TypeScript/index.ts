@@ -23,7 +23,8 @@ class KafkaEvent {
 
 const kafkaTrigger: AzureFunction = async function (context: Context, event_str: string): Promise<void> {
 
-    let event_obj = new KafkaEvent(eval(event_str));
+    const metadata = typeof event_str === "string" ? JSON.parse(event_str) : event_str;
+    const event_obj = new KafkaEvent(metadata);
 
     context.log("Event Offset: " + event_obj.Offset);
     context.log("Event Partition: " + event_obj.Partition);
